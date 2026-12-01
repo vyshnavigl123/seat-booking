@@ -45,7 +45,9 @@ Everything needed to pick this project back up, in one place.
 2. **2026-12-01:** The AI's first design returned the *other* reservation when an idempotency key was reused, where it should have returned 409. It was fixed in the design.
 3. ~~Task 3 type check~~ written as entry 3 (the silent undo bug).
 4. Task 4: why confirm also locks the event row (the expiry race).
-5. Task 5: removing the lock makes the concurrency test oversell, which proves G1.
+5. ~~Task 5~~ This is not an AI mistake, so it goes in the README as G1 evidence, not in PROMPTS.md. Without `select_for_update`, 50 users on 10 seats got **14** holds, and 2 buyers both got the last seat. With the lock: exactly 10, and 1.
+
+PROMPTS.md needs at least 5 entries, and only *real* AI mistakes count. We have 3. Add new ones as they happen. Never invent them.
 
 ## Progress
 
@@ -54,7 +56,7 @@ Tick these as tasks are committed.
 - [x] Task 1: Project setup, Postgres, private GitHub repo
 - [x] Task 2: Models and DB constraints
 - [x] Task 3: Hold service (G1, G5)
-- [ ] Task 4: Confirm and cancel (G3, G4)
+- [x] Task 4: Confirm and cancel (G3, G4)
 - [ ] Task 5: Concurrency tests
 - [ ] Task 6: API
 - [ ] Task 7: Pages and expiry cleanup
