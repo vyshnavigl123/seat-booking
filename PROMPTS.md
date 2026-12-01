@@ -39,4 +39,12 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
   1. Django's password rules rejected every signup with "The password is too similar to the username", so the script stopped before sending any holds.
   2. When it ran against `runserver`, requests got "Connection reset by peer". Django's dev server only queues 5 waiting connections, so it cannot take 50 at once. The script crashed instead of reporting the problem.
 - **What I did:** Random passwords (`secrets.token_urlsafe`). Connection errors are now counted and reported instead of crashing the script. And I load-test against `gunicorn`, the same server that runs in production, not the dev server. Result: 50 users, 10 seats, exactly 10 holds, 40 refused with 409, and the counts reconcile.
+- **Commit:** [ab4e588](https://github.com/vyshnavigl123/seat-booking/commit/ab4e588)
+
+## 5. 2026-12-01: The AI made the "check, then act" race in signup that the whole project is about avoiding
+
+- **What I asked:** A signup API and a signup page that refuse a username that is already taken.
+- **What the AI gave:** Code that checks `User.objects.filter(username=...).exists()` first, and creates the user only if the name is free.
+- **What was wrong:** It is the same kind of race as overselling the last seat. If two people sign up with the same name at the same instant, both checks pass. Then the database's unique rule stops the second insert, but the code didn't catch that error, so the user got a **500 error**. A second AI review fired 4 signups at the live app and got 201, 500, 500, 500. Also, a username containing a NUL character (`\u0000`) crashed with 500, because Postgres cannot store it.
+- **What I did:** Let the database decide. The insert runs in `transaction.atomic()`, and `IntegrityError` becomes a clean 400 "that username is taken", on both the API and the page. NUL characters are rejected with 400. New tests: 8 threads sign up with the same name and get exactly one 201 and seven 400s, with no 500s.
 - **Commit:** _(add after commit)_

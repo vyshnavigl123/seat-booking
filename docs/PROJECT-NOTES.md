@@ -2,6 +2,11 @@
 
 Everything needed to pick this project back up, in one place.
 
+## Live
+
+- **App:** https://seat-booking-xzqi.onrender.com (Render free plan, Singapore). Database: Neon, Singapore.
+- **Live load test (1 Dec):** 50 users, 10 seats, exactly 10 holds and 40 refused (409). Confirm twice gives 201 then 200. A stranger's cancel gives 404.
+
 ## The challenge
 
 - **What:** Snovasys Fresher Hiring Challenge 2026, Round 2. A seat booking backend.
@@ -60,7 +65,7 @@ Tick these as tasks are committed.
 - [x] Task 5: Concurrency tests
 - [x] Task 6: API
 - [x] Task 7: Pages and expiry cleanup
-- [ ] Task 8: Deploy to Render and Neon, plus the live load test (target **Wed 2 Dec**)
+- [x] Task 8: Deploy to Render and Neon, plus the live load test (target **Wed 2 Dec**)
 - [ ] Task 9: README, PROMPTS.md check, submission form
 
 ## How to resume in a new session

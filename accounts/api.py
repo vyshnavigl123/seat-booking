@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -13,6 +14,8 @@ def _credentials(request):
     data = request.data if isinstance(request.data, dict) else {}
     username, password = data.get("username"), data.get("password")
     if not isinstance(username, str) or not isinstance(password, str) or not username.strip() or not password:
+        return None, None
+    if "\x00" in username or "\x00" in password:  # Postgres cannot store NUL; reject instead of crashing
         return None, None
     return username.strip(), password
 
@@ -37,7 +40,13 @@ def signup(request):
         validate_password(password, User(username=username))
     except ValidationError as exc:
         return Response({"error": " ".join(exc.messages)}, status=400)
-    user = User.objects.create_user(username=username, password=password)
+    try:
+        # The exists() check above is only for a friendly message. Two signups with the same name at the same
+        # instant can both pass it; the database's unique constraint decides, and the loser gets a 400, not a 500.
+        with transaction.atomic():
+            user = User.objects.create_user(username=username, password=password)
+    except IntegrityError:
+        return Response({"error": "that username is taken"}, status=400)
     return _token_response(user, status.HTTP_201_CREATED)
 
 
