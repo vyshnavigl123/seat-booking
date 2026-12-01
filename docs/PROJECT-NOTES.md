@@ -58,7 +58,7 @@ Tick these as tasks are committed.
 - [x] Task 3: Hold service (G1, G5)
 - [x] Task 4: Confirm and cancel (G3, G4)
 - [x] Task 5: Concurrency tests
-- [ ] Task 6: API
+- [x] Task 6: API
 - [ ] Task 7: Pages and expiry cleanup
 - [ ] Task 8: Deploy to Render and Neon, plus the live load test (target **Wed 2 Dec**)
 - [ ] Task 9: README, PROMPTS.md check, submission form

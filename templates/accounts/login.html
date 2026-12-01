@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card"><h2>Log in</h2>
+  {% if form.errors %}<div class="msg error">Wrong username or password.</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <p><input name="username" placeholder="Username" autofocus required></p>
+    <p><input name="password" type="password" placeholder="Password" required></p>
+    <button>Log in</button>
+  </form>
+  <p class="muted">No account? <a href="/signup/">Sign up</a></p>
+</div>
+{% endblock %}

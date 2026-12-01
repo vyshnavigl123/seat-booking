@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Events{% endblock %}
+{% block content %}
+<h2>Events</h2>
+{% for e in events %}
+  <div class="card row">
+    <div><a href="/events/{{ e.id }}/"><strong>{{ e.name }}</strong></a><br>
+      <span class="muted">by {{ e.organiser }}</span></div>
+    <div><strong>{{ e.available }} of {{ e.capacity }}</strong> <span class="muted">seats left</span></div>
+  </div>
+{% empty %}
+  <p class="muted">No events yet. Create the first one below.</p>
+{% endfor %}
+<div class="card"><h3>Create an event</h3>
+  <form method="post" class="inline">{% csrf_token %}
+    <input name="name" placeholder="Event name" maxlength="200" required>
+    <input name="capacity" type="number" min="1" max="100000" placeholder="Seats" required>
+    <button>Create</button>
+  </form>
+</div>
+{% endblock %}

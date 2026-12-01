@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{{ event.name }}</h2>
+  <p class="muted">Organised by {{ event.organiser }}</p>
+  <p><strong>{{ event.available }} of {{ event.capacity }}</strong> seats left
+     <span class="muted">({{ event.held }} on hold, {{ event.confirmed }} booked)</span></p>
+  <form method="post" class="inline">{% csrf_token %}
+    <input name="seats" type="number" min="1" max="10" value="1" required>
+    <button {% if event.available == 0 %}disabled{% endif %}>Hold seats</button>
+  </form>
+  <p class="muted">A hold keeps the seats for 2 minutes. Confirm it on "My bookings".</p>
+</div>
+{% endblock %}

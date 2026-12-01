@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}{% block title %}My bookings{% endblock %}
+{% block content %}
+<h2>My bookings</h2>
+<div id="api-error" class="msg error" hidden></div>
+{% for r in reservations %}
+  <div class="card row" data-reservation="{{ r.id }}">
+    <div><strong>{{ r.event_name }}</strong> &middot; {{ r.seats }} seat{{ r.seats|pluralize }}<br>
+      <span class="pill {{ r.status }}">{{ r.status }}</span>
+      {% if r.status == "HELD" %}<span class="timer" data-expires-at="{{ r.expires_at.isoformat }}"></span>{% endif %}
+    </div>
+    <div>
+      {% if r.status == "HELD" %}<button data-action="confirm">Confirm</button>{% endif %}
+      {% if r.status == "HELD" or r.status == "CONFIRMED" %}<button class="secondary" data-action="cancel">Cancel</button>{% endif %}
+    </div>
+  </div>
+{% empty %}
+  <p class="muted">Nothing yet. <a href="/">Pick an event</a>.</p>
+{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/bookings.js' %}"></script>{% endblock %}

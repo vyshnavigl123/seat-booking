@@ -139,3 +139,13 @@ def cancel_reservation(user, reservation_id):
             reservation.cancelled_at = timezone.now()
             reservation.save(update_fields=["status", "cancelled_at"])
         return reservation
+
+
+def expire_stale_holds(now, user=None, event=None):
+    """Mark lapsed HELD rows as EXPIRED. Cosmetic only: seat counts already ignore them (G2 is lazy expiry)."""
+    stale = Reservation.objects.filter(status=Status.HELD, expires_at__lte=now)
+    if user is not None:
+        stale = stale.filter(user=user)
+    if event is not None:
+        stale = stale.filter(event=event)
+    return stale.update(status=Status.EXPIRED)
