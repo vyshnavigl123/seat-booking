@@ -43,7 +43,7 @@ Everything needed to pick this project back up, in one place.
 
 1. **2026-12-01:** The AI's first design used the database `now()`, which is the transaction start time. That would have reopened the oversell race. A review caught it, and we switched to the Python clock read after the lock.
 2. **2026-12-01:** The AI's first design returned the *other* reservation when an idempotency key was reused, where it should have returned 409. It was fixed in the design.
-3. Task 3: why `type(x) is int` and not `isinstance` (`True` counts as 1).
+3. ~~Task 3 type check~~ written as entry 3 (the silent undo bug).
 4. Task 4: why confirm also locks the event row (the expiry race).
 5. Task 5: removing the lock makes the concurrency test oversell, which proves G1.
 
@@ -52,7 +52,7 @@ Everything needed to pick this project back up, in one place.
 Tick these as tasks are committed.
 
 - [x] Task 1: Project setup, Postgres, private GitHub repo
-- [ ] Task 2: Models and DB constraints
+- [x] Task 2: Models and DB constraints
 - [ ] Task 3: Hold service (G1, G5)
 - [ ] Task 4: Confirm and cancel (G3, G4)
 - [ ] Task 5: Concurrency tests

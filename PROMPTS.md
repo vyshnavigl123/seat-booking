@@ -22,3 +22,11 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What was wrong:** The same key can be sent for two *different* holds. In that case the code would return the *other* hold's booking as if it was a success. The user would think their hold was confirmed, but it was not. Also, catching the error inside the transaction leaves the transaction broken in Postgres.
 - **What I did:** I changed the design. If the key is already used for a different hold, return **409 Conflict** and never return the other booking. The save runs inside a savepoint (a nested `atomic()`), so the error does not break the main transaction. Task 4 has a test for this (`test_same_key_on_other_reservation_conflicts`).
 - **Commit:** [e96c385](https://github.com/vyshnavigl123/seat-booking/commit/e96c385) (design doc)
+
+## 3. 2026-12-01: The AI's "undo" silently failed and left a bug in the code
+
+- **What I asked:** Prove that the `seats` check really rejects `true`. In Python, `isinstance(True, int)` is `True`, so a JSON `true` could be read as 1 seat.
+- **What the AI gave:** It changed the check to `isinstance` on purpose and ran the tests. The test for `True` failed, which was good: it proves the test works. Then it tried to undo the change with `git checkout -- booking/services.py`.
+- **What was wrong:** `services.py` was a new file and not committed yet, so `git checkout` had nothing to restore. The command failed quietly, and the deliberate bug (`isinstance`) stayed in the code. If nobody had looked, `{"seats": true}` would have been accepted as a 1-seat hold.
+- **What I did:** We checked the file after the "undo" and saw the bug was still there. We fixed the line back to `type(value) is not int` and ran the full test suite again (22 passed). Lesson: after any temporary change, check the file itself; don't trust that the undo worked.
+- **Commit:** _(add after commit)_
