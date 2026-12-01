@@ -30,3 +30,13 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What was wrong:** `services.py` was a new file and not committed yet, so `git checkout` had nothing to restore. The command failed quietly, and the deliberate bug (`isinstance`) stayed in the code. If nobody had looked, `{"seats": true}` would have been accepted as a 1-seat hold.
 - **What I did:** We checked the file after the "undo" and saw the bug was still there. We fixed the line back to `type(value) is not int` and ran the full test suite again (22 passed). Lesson: after any temporary change, check the file itself; don't trust that the undo worked.
 - **Commit:** [13250a8](https://github.com/vyshnavigl123/seat-booking/commit/13250a8)
+
+## 4. 2026-12-01: The AI's load-test script broke twice before it tested anything
+
+- **What I asked:** A script that signs up 50 users and makes them all try to hold a seat at the same moment, so I can test the deployed app for oversell.
+- **What the AI gave:** `scripts/hammer.py`, using passwords like `Hammer-<username prefix>-pw!`, run against `python manage.py runserver`.
+- **What was wrong:**
+  1. Django's password rules rejected every signup with "The password is too similar to the username", so the script stopped before sending any holds.
+  2. When it ran against `runserver`, requests got "Connection reset by peer". Django's dev server only queues 5 waiting connections, so it cannot take 50 at once. The script crashed instead of reporting the problem.
+- **What I did:** Random passwords (`secrets.token_urlsafe`). Connection errors are now counted and reported instead of crashing the script. And I load-test against `gunicorn`, the same server that runs in production, not the dev server. Result: 50 users, 10 seats, exactly 10 holds, 40 refused with 409, and the counts reconcile.
+- **Commit:** _(add after commit)_
