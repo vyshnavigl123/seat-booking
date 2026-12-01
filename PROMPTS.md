@@ -47,4 +47,4 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What the AI gave:** Code that checks `User.objects.filter(username=...).exists()` first, and creates the user only if the name is free.
 - **What was wrong:** It is the same kind of race as overselling the last seat. If two people sign up with the same name at the same instant, both checks pass. Then the database's unique rule stops the second insert, but the code didn't catch that error, so the user got a **500 error**. A second AI review fired 4 signups at the live app and got 201, 500, 500, 500. Also, a username containing a NUL character (`\u0000`) crashed with 500, because Postgres cannot store it.
 - **What I did:** Let the database decide. The insert runs in `transaction.atomic()`, and `IntegrityError` becomes a clean 400 "that username is taken", on both the API and the page. NUL characters are rejected with 400. New tests: 8 threads sign up with the same name and get exactly one 201 and seven 400s, with no 500s.
-- **Commit:** _(add after commit)_
+- **Commit:** [220d0b6](https://github.com/vyshnavigl123/seat-booking/commit/220d0b6)

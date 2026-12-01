@@ -66,7 +66,7 @@ Tick these as tasks are committed.
 - [x] Task 6: API
 - [x] Task 7: Pages and expiry cleanup
 - [x] Task 8: Deploy to Render and Neon, plus the live load test (target **Wed 2 Dec**)
-- [ ] Task 9: README, PROMPTS.md check, submission form
+- [~] Task 9 (README done; form + make public left): README, PROMPTS.md check, submission form
 
 ## How to resume in a new session
 

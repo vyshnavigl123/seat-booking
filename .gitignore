@@ -8,3 +8,4 @@ staticfiles/
 .superpowers/
 .DS_Store
 .claude/
+docs/form-answers.md
