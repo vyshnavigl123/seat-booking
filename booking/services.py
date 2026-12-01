@@ -12,11 +12,11 @@ Clock rule: `now` is Python's timezone.now(), read AFTER the lock is acquired.
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from .errors import InvalidInput, NotEnoughSeats, NotFound, UserSeatLimit
+from .errors import Conflict, Gone, InvalidInput, NotEnoughSeats, NotFound, UserSeatLimit
 from .models import Event, Reservation
 
 Status = Reservation.Status
@@ -73,3 +73,69 @@ def place_hold(user, event_id, seats):
             status=Status.HELD,
             expires_at=now + timedelta(seconds=settings.HOLD_TTL_SECONDS),
         )
+
+
+def _own_event_id(user, reservation_id):
+    """Find which event an owned reservation belongs to (no lock yet). Someone else's id looks like a missing one (G4)."""
+    event_id = (
+        Reservation.objects.filter(pk=reservation_id, user=user).values_list("event_id", flat=True).first()
+    )
+    if event_id is None:
+        raise NotFound("reservation not found")
+    return event_id
+
+
+def _lock_own_reservation(user, reservation_id):
+    """Lock order is always event first, then reservation, so two requests can never deadlock."""
+    lock_event(_own_event_id(user, reservation_id))
+    return Reservation.objects.select_for_update().get(pk=reservation_id, user=user)
+
+
+def confirm_hold(user, reservation_id, key):
+    """Turn a hold into a booking. Returns (reservation, created).
+
+    G3: the same idempotency key always maps to the same reservation and never creates a second booking.
+    """
+    if not isinstance(key, str) or not key.strip() or len(key) > 255:
+        raise InvalidInput("Idempotency-Key is required (1 to 255 characters)")
+
+    # Replay: this key was already used by this user.
+    used = Reservation.objects.filter(user=user, idempotency_key=key).first()
+    if used is not None:
+        if used.pk != reservation_id:
+            raise Conflict("this Idempotency-Key was already used for another reservation")
+        return used, False
+
+    with transaction.atomic():
+        # Confirm also takes the event lock: otherwise a hold that expires while this confirm is running
+        # could be given to someone else by place_hold, and then confirmed here too (oversell).
+        reservation = _lock_own_reservation(user, reservation_id)
+        now = timezone.now()
+
+        if reservation.status == Status.CONFIRMED:
+            if reservation.idempotency_key == key:
+                return reservation, False  # a parallel retry with the same key finished first
+            raise Conflict("this reservation was already confirmed with a different Idempotency-Key")
+        if reservation.status != Status.HELD or reservation.expires_at <= now:
+            raise Gone("this hold has expired or was cancelled")
+
+        reservation.status = Status.CONFIRMED
+        reservation.confirmed_at = now
+        reservation.idempotency_key = key
+        try:
+            with transaction.atomic():  # savepoint: a unique-key clash must not break the outer transaction
+                reservation.save(update_fields=["status", "confirmed_at", "idempotency_key"])
+        except IntegrityError:
+            raise Conflict("this Idempotency-Key was already used for another reservation")
+        return reservation, True
+
+
+def cancel_reservation(user, reservation_id):
+    """Cancel your own hold or booking; its seats go back to the event. Cancelling twice is harmless."""
+    with transaction.atomic():
+        reservation = _lock_own_reservation(user, reservation_id)
+        if reservation.status in (Status.HELD, Status.CONFIRMED):
+            reservation.status = Status.CANCELLED
+            reservation.cancelled_at = timezone.now()
+            reservation.save(update_fields=["status", "cancelled_at"])
+        return reservation

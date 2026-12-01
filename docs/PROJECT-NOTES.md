@@ -53,7 +53,7 @@ Tick these as tasks are committed.
 
 - [x] Task 1: Project setup, Postgres, private GitHub repo
 - [x] Task 2: Models and DB constraints
-- [ ] Task 3: Hold service (G1, G5)
+- [x] Task 3: Hold service (G1, G5)
 - [ ] Task 4: Confirm and cancel (G3, G4)
 - [ ] Task 5: Concurrency tests
 - [ ] Task 6: API

@@ -29,4 +29,4 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What the AI gave:** It changed the check to `isinstance` on purpose and ran the tests. The test for `True` failed, which was good: it proves the test works. Then it tried to undo the change with `git checkout -- booking/services.py`.
 - **What was wrong:** `services.py` was a new file and not committed yet, so `git checkout` had nothing to restore. The command failed quietly, and the deliberate bug (`isinstance`) stayed in the code. If nobody had looked, `{"seats": true}` would have been accepted as a 1-seat hold.
 - **What I did:** We checked the file after the "undo" and saw the bug was still there. We fixed the line back to `type(value) is not int` and ran the full test suite again (22 passed). Lesson: after any temporary change, check the file itself; don't trust that the undo worked.
-- **Commit:** _(add after commit)_
+- **Commit:** [13250a8](https://github.com/vyshnavigl123/seat-booking/commit/13250a8)
