@@ -13,7 +13,7 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What the AI gave:** A design that locks the event row and then checks whether old holds have expired, using "now". It did not say which "now" to use.
 - **What was wrong:** In Postgres, `now()` is the time the transaction *started*, not the current time. Suppose a request waits for the lock and the hold expires while it waits. The request still uses the old start time, so it treats the expired hold as active and can confirm it. At the same moment, another user may already have taken those seats. That is an oversell, and it breaks G1.
 - **What I did:** I asked for a second review of the design, and the review found this. I added a rule to the design: always read the time with Python `timezone.now()` *after* getting the lock, and never use the database `now()`. Task 4 has a test for the exact moment of expiry.
-- **Commit:** _(link after first push)_
+- **Commit:** [e96c385](https://github.com/vyshnavigl123/seat-booking/commit/e96c385) (design doc)
 
 ## 2. 2026-12-01: The AI returned the wrong booking when an idempotency key was reused
 
@@ -21,4 +21,4 @@ Each entry has: date, what I asked, what the AI gave, what was wrong, what I did
 - **What the AI gave:** If two confirm requests clash on the same key, catch the database error, read the booking again, and return it with 200.
 - **What was wrong:** The same key can be sent for two *different* holds. In that case the code would return the *other* hold's booking as if it was a success. The user would think their hold was confirmed, but it was not. Also, catching the error inside the transaction leaves the transaction broken in Postgres.
 - **What I did:** I changed the design. If the key is already used for a different hold, return **409 Conflict** and never return the other booking. The save runs inside a savepoint (a nested `atomic()`), so the error does not break the main transaction. Task 4 has a test for this (`test_same_key_on_other_reservation_conflicts`).
-- **Commit:** _(link after first push)_
+- **Commit:** [e96c385](https://github.com/vyshnavigl123/seat-booking/commit/e96c385) (design doc)

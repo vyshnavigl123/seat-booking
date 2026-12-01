@@ -51,7 +51,7 @@ Everything needed to pick this project back up, in one place.
 
 Tick these as tasks are committed.
 
-- [ ] Task 1: Project setup, Postgres, private GitHub repo
+- [x] Task 1: Project setup, Postgres, private GitHub repo
 - [ ] Task 2: Models and DB constraints
 - [ ] Task 3: Hold service (G1, G5)
 - [ ] Task 4: Confirm and cancel (G3, G4)
