@@ -1,20 +1,7 @@
 import pytest
-from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from booking.models import Event, Reservation
-
-
-@pytest.fixture
-def client_for(make_user):
-    """An API client logged in with a token, like a script or a judge would use."""
-    def _make(user=None):
-        user = user or make_user()
-        client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.get_or_create(user=user)[0].key}")
-        client.user = user
-        return client
-    return _make
 
 
 @pytest.fixture

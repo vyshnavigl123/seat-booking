@@ -18,19 +18,28 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 
-def call(base, method, path, body=None, token=None):
+def call(base, method, path, body=None, token=None, headers=None):
     request = urllib.request.Request(base + path, method=method)
     request.add_header("Content-Type", "application/json")
     if token:
         request.add_header("Authorization", f"Token {token}")
+    for name, value in (headers or {}).items():
+        request.add_header(name, value)
     data = json.dumps(body).encode() if body is not None else None
     try:
         with urllib.request.urlopen(request, data=data, timeout=60) as response:
-            return response.status, json.loads(response.read() or b"{}")
+            return response.status, _json(response.read())
     except urllib.error.HTTPError as error:
-        return error.code, json.loads(error.read() or b"{}")
+        return error.code, _json(error.read())
     except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
         return "conn-error", {"error": str(error)}  # counted, not crashed: the server never answered
+
+
+def _json(raw):
+    try:
+        return json.loads(raw or b"{}")
+    except ValueError:
+        return {"error": "non-JSON response: " + raw[:120].decode(errors="replace")}  # e.g. an HTML 500 page
 
 
 def signup(base, prefix, i):

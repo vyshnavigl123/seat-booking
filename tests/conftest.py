@@ -32,3 +32,18 @@ def make_event(db, make_user):
 @pytest.fixture
 def in_future():
     return lambda seconds=120: timezone.now() + timedelta(seconds=seconds)
+
+
+@pytest.fixture
+def client_for(make_user):
+    """An API client logged in with a token, like a script or a judge would use."""
+    from rest_framework.authtoken.models import Token
+    from rest_framework.test import APIClient
+
+    def _make(user=None):
+        user = user or make_user()
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.get_or_create(user=user)[0].key}")
+        client.user = user
+        return client
+    return _make

@@ -99,7 +99,30 @@ Then open http://127.0.0.1:8000 and sign up.
 pytest
 ```
 
-The tests need the same Postgres. Django creates and deletes its own test database. Expect **84 passed**.
+The tests need the same Postgres. Django creates and deletes its own test database. Expect **122 passed**.
+
+### Check every requirement against the live app
+
+```bash
+python scripts/acceptance.py --base-url https://seat-booking-xzqi.onrender.com --wait-expiry
+```
+
+This runs 48 checks against the deployed site and prints PASS or FAIL for each one. It covers accounts, create, browse, hold, confirm, owners-only, cancel, my bookings, concurrency races, and a real 2-minute hold expiring. Drop `--wait-expiry` to skip the 2-minute wait. If the app is asleep, open it in a browser first.
+
+### What the tests cover
+
+| Brief item | Tests |
+|---|---|
+| Accounts, create, browse, hold, confirm, cancel/expire, my bookings | `tests/test_requirements.py` (one test per brief line, over HTTP), `tests/test_api.py`, `tests/test_pages.py` |
+| G1 no oversell | `tests/test_concurrency.py`: 50-vs-10 race, last seat, mixed seat sizes, one user racing past their cap, and a random soak test that checks the rule *while* traffic runs |
+| G2 holds release | `test_expired_hold_frees_seats`, `test_expired_hold_seats_rebookable_by_someone_else`, soak test with 1-second holds |
+| G3 idempotent confirm | `test_parallel_confirms_same_key` (10 threads), `test_confirm_retry_returns_identical_stored_result`, `test_confirm_same_key_used_by_two_different_users_is_independent` |
+| G4 owners only | `test_other_users_reservation_404`, `test_g4_stranger_cannot_cancel_a_confirmed_booking`, `test_g4_organiser_cannot_cancel_attendees_booking` |
+| G5 books reconcile | `test_counts_reconcile`, `test_g5_books_reconcile_after_mixed_operations`, soak test cross-checked with raw SQL |
+| Zero / negative / overflow / garbage input | `test_invalid_seats_rejected`, `test_hold_overflow_zero_negative_garbage_400`, `test_create_event_overflow_and_garbage_capacity_400`, `test_hold_form_encoded_or_non_json_body_is_400_not_500` |
+| Races outside booking | `tests/test_signup_races.py` (same username at once, NUL characters) |
+
+With `select_for_update()` removed, 5 of the 7 race tests fail. With it, they all pass.
 
 ### Load test (oversell check)
 
@@ -135,7 +158,8 @@ booking/api.py        JSON API (thin, calls services)
 booking/views.py      HTML pages (thin, calls services)
 accounts/             signup / login (API + pages)
 static/js/bookings.js countdown + confirm/cancel with one idempotency key per hold
-tests/                84 tests, including real multi-thread races
+tests/                122 tests, including real multi-thread races
+scripts/acceptance.py every requirement checked against a live URL
 scripts/hammer.py     load test for any URL
 docs/                 design doc, build plan, notes
 PROMPTS.md            where the AI was wrong and what I did

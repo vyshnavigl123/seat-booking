@@ -7,6 +7,8 @@ Everything needed to pick this project back up, in one place.
 - **App:** https://seat-booking-xzqi.onrender.com (Render free plan, Singapore). Database: Neon, Singapore.
 - **Live load test (1 Dec):** 50 users, 10 seats, exactly 10 holds and 40 refused (409). Confirm twice gives 201 then 200. A stranger's cancel gives 404.
 
+- **Full requirement check (2 Dec):** `python scripts/acceptance.py --base-url https://seat-booking-xzqi.onrender.com --wait-expiry` gave 48/48 PASS, including a real 2-minute expiry. Local suite: 122 tests.
+
 ## The challenge
 
 - **What:** Snovasys Fresher Hiring Challenge 2026, Round 2. A seat booking backend.
